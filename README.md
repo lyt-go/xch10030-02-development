@@ -69,6 +69,27 @@ npm run dev
 | 设备校准 | `equipment_calib` | 计量档案 | 设备名称、设备型号、校准参数 |
 | 标准管理 | `standard_reg` | 标准文献 | 标准编号、标准名称、发布机构 |
 
+## 高湿巡查派工
+
+高湿告警缺少可供领班排班的区域对照图时，从 `/patrol`（或 `/api/patrol`）使用巡查派工工作台：
+
+- **告警区域对照图**：`GET /api/patrol/alerts/{id}/zone-map` 按告警时段列出可圈选巡查点、
+  各点实际暴露藏品，以及仅凭当前展厅位置但不进入巡查组的藏品。
+- **签出派工单**：`POST /api/patrol/dispatches` 只接受告警展厅内、签发时段内的巡查点；
+  受告警「本轮上限」约束（A 厅只够本班一趟）。签发监测点与起止时间固化在单据上，
+  `GET /api/patrol/dispatches/{id}` 可随时回查。
+- **现场核对**：`GET /api/patrol/dispatches/{id}/execution-check?person=甲` 返回能否执行、
+  哪些对象需交接。搬移回执迟到用 `POST /api/patrol/receipts/{id}/supplement` 补传。
+- **交接冲突**：甲提交 `.../requests/resume`、乙提交 `.../requests/takeover`，
+  `POST /api/patrol/dispatches/{id}/resolve` 按厅分工裁决；同一派工单不拆单。
+- **复查结果**：`POST /api/patrol/results` 同一展柜、同一段告警多人跟进时只合并到一份
+  待提交结果，重复提交会被拒绝。
+- **虫霉防治**：`GET /api/patrol/pest-workbench` 给出谁可领取本轮巡查、需核对实际暴露的
+  藏品、B 厅有效结果数；`POST /api/patrol/pest-claims` 每轮只允许一人领取唯一执行资格。
+- **审计**：`GET /api/patrol/audit` 回查每次签发、补传、交接、领取所用的监测点与起止时间。
+
+业务规则集中在 `backend/app/services/patrol.py`，数据表随 `app/seed.py` 初始化。
+
 ## 约定
 
 - 全部模块共享`frontend/src/views/WorkbenchView.vue|tsx`和一套资源路由。
